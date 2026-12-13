@@ -12,16 +12,16 @@ const RUN = 10;        // ağaçtan eve gidiş (sn)
 const BACK = 5;        // evden ağaca dönüş (sn)
 const PICK = 1.0, TOSS = 1.6, CHEER = 1.6;
 const TREE_SCALE = 0.6, TW = 240;
-const SNOWMAN_PERIOD = 40, FIGHT_PERIOD = 3.2;
+const SNOWMAN_PERIOD = 40, FIGHT_PERIOD = 4.6;
 const KID_SCALE = 1.2;     // çocukların boyu
-const CHASE_PERIOD = 7, TAG_PERIOD = 14;   // ebelemece: koşu turu / rol değişimi
+const FIGHT_GAP = 26;      // kovalamacada iki çocuk arası mesafe
 
 let W = 1200, H = 290, DPR = 1;
 let S = { snow: true, sound: true, mode: 0, width: 'auto' };
 let layout = { pillTop: 24, barL: 34.5, barR: 1165, radius: 16, hasBar: true, platform: 'darwin' };
 
 // sahne yerleşimi (setLayout doldurur)
-let pillTop, ground, barL, barR, pillR, houseX, treeX, chimneyTop, santaStart, santaEnd, snowmanX, fightX, chaseX, chaseA;
+let pillTop, ground, barL, barR, pillR, houseX, treeX, chimneyTop, santaStart, santaEnd, snowmanX, fightX, chaseA;
 
 const st = {
   t: 0, phase: 'idle', pt: 0, pending: 0, deliveries: 0,
@@ -111,9 +111,8 @@ function setLayout(l) {
   santaStart = treeX + 30;
   santaEnd = houseX + 180;
   snowmanX = lerp(santaEnd, santaStart, 0.3);
-  fightX = lerp(santaEnd, santaStart, 0.68);
-  chaseX = lerp(santaEnd, santaStart, 0.49);
-  chaseA = clamp((santaStart - santaEnd) * 0.085, 30, 75);
+  fightX = lerp(santaEnd, santaStart, 0.62);
+  chaseA = clamp((santaStart - santaEnd) * 0.09, 35, 85);
   snowCache = null;
   resize();
 }
@@ -524,30 +523,8 @@ const KIDS = {
   b: { coat: rgb(0.9, 0.35, 0.55), coatDark: rgb(0.7, 0.22, 0.4), hat: rgb(0.3, 0.75, 0.45), scarf: rgb(1, 0.85, 0.3), mitten: rgb(0.3, 0.75, 0.45) },
   c: { coat: rgb(0.35, 0.7, 0.35), coatDark: rgb(0.22, 0.5, 0.24), hat: rgb(0.85, 0.15, 0.2), scarf: rgb(0.25, 0.45, 0.9), mitten: rgb(0.85, 0.15, 0.2) },
   d: { coat: rgb(0.95, 0.6, 0.15), coatDark: rgb(0.75, 0.42, 0.08), hat: rgb(0.45, 0.3, 0.8), scarf: rgb(0.2, 0.7, 0.75), mitten: rgb(0.45, 0.3, 0.8) },
-  e: { coat: rgb(0.85, 0.2, 0.25), coatDark: rgb(0.62, 0.1, 0.15), hat: rgb(0.2, 0.6, 0.95), scarf: rgb(1, 1, 1), mitten: rgb(0.2, 0.6, 0.95) },
-  f: { coat: rgb(0.55, 0.35, 0.85), coatDark: rgb(0.38, 0.2, 0.65), hat: rgb(1, 0.6, 0.2), scarf: rgb(0.95, 0.3, 0.6), mitten: rgb(1, 0.6, 0.2) },
 };
 
-// Ebelemece: iki çocuk ileri geri koşar; arkadaki yakalayınca roller değişir
-function chaseState(t = st.t) {
-  const w = TAU / CHASE_PERIOD, delta = 0.75 * Math.cos(Math.PI * t / TAG_PERIOD);
-  const pos = (ph) => ({ x: chaseX + chaseA * Math.sin(ph), v: Math.cos(ph) });
-  const e = pos(w * t), f = pos(w * t - delta);
-  const runner = delta > 0 ? 'e' : 'f';   // delta > 0: E önde kaçıyor, F kovalıyor
-  return { e, f, runner, delta, tagIdx: Math.floor(t / TAG_PERIOD + 0.5) };
-}
-function drawChase() {
-  const c = chaseState();
-  for (const k of ['e', 'f']) {
-    const p = c[k], chasing = k !== c.runner;
-    const o = { ...KIDS[k], dir: p.v >= 0 ? 1 : -1, walk: true, lean: 0.12,
-      jump: Math.abs(Math.sin(st.t * 10 + (k === 'e' ? 0 : 1))) * 2.2,
-      armF: chasing ? 0.15 + Math.sin(st.t * 10) * 0.2 : -0.6 + Math.sin(st.t * 10) * 0.9,
-      armB: chasing ? 0.05 : -0.6 - Math.sin(st.t * 10) * 0.9 };
-    if (waving(p.x)) { o.armF = 1.2 + Math.sin(st.t * 12) * 0.5; }
-    drawKid(p.x, o);
-  }
-}
 // Noel Baba yanından geçerken el salla
 function waving(x) {
   const s = santa();
@@ -627,50 +604,85 @@ function drawSnowmanScene() {
   return z;
 }
 
-// Kartopu savaşı (her 3,2 sn'de bir atış, sırayla)
-function fightState() {
-  const idx = Math.floor(st.t / FIGHT_PERIOD), s = st.t - idx * FIGHT_PERIOD;
-  const C = { x: fightX - 40, dir: 1 }, D = { x: fightX + 40, dir: -1 };
-  const thrower = idx % 2 === 0 ? C : D, target = idx % 2 === 0 ? D : C, hit = (idx * 7) % 5 !== 0;
+// Koşarak kartopu savaşı: kovalayan koşarken atar (bir ıska, sonra isabet);
+// kartopu yiyen döner ve bu sefer o kovalar. Her tur FIGHT_PERIOD sn, yön her turda değişir.
+const RUN0 = 0.6, RUN1 = 3.4, THROWS = [{ at: 1.45, fly: 0.5, hit: false }, { at: 2.9, fly: 0.45, hit: true }];
+function fightRound(idx) {
+  const d = idx % 2 === 0 ? 1 : -1, F = fightX, A = chaseA, g = FIGHT_GAP;
+  const chaserKey = idx % 2 === 0 ? 'c' : 'd';          // C sağa kovalar, D sola kovalar
+  const runnerKey = chaserKey === 'c' ? 'd' : 'c';
+  const Rs = F - d * A, Re = F + d * (A + g);           // kaçanın başlangıç / bitiş noktası
+  return { d, chaserKey, runnerKey, Rs, Re, g };
+}
+function fightPos(r, who, s) {
+  const k = smooth(clamp((s - RUN0) / (RUN1 - RUN0), 0, 1));
+  const rx = lerp(r.Rs, r.Re, k);
+  if (who === 'runner') return rx;
+  return rx - r.d * (r.g - Math.sin(Math.PI * k) * 10);   // yolda biraz yaklaşır
+}
+function fightState(t = st.t) {
+  const idx = Math.floor(t / FIGHT_PERIOD), s = t - idx * FIGHT_PERIOD, r = fightRound(idx);
+  const running = s >= RUN0 && s < RUN1;
+  const runner = { x: fightPos(r, 'runner', s), dir: r.d, key: r.runnerKey };
+  const chaser = { x: fightPos(r, 'chaser', s), dir: r.d, key: r.chaserKey };
   const pose = (who) => {
-    const p = { armF: -1.3, armB: -1.4, crouch: 0, lean: 0, dx: 0, jump: 0 };
-    if (who === thrower) {
-      if (s < 1) { p.crouch = 3 * Math.sin(Math.PI * s); p.armF = -1.2; p.armB = -1.1; }
-      else if (s < 1.25) { p.armF = lerp(-1.2, 2.4, (s - 1) / 0.25); p.lean = -0.08; }
-      else if (s < 1.45) { p.armF = lerp(2.4, 0.4, (s - 1.25) / 0.2); p.lean = 0.1; }
-      else p.armF = lerp(0.4, -1.3, Math.min(1, (s - 1.45) / 0.8));
-      p.dx = s > 0.9 && s < 2.2 ? Math.sin(Math.PI * (s - 0.9) / 1.3) * 7 : 0;   // atarken öne adım
-    } else if (hit && s >= 2 && s < 2.6) { p.lean = -0.25; p.armF = 1.1; p.armB = 1.3; }
-    else if (!hit && s >= 1.5 && s < 2.1) { const k = (s - 1.5) / 0.6; p.jump = Math.sin(Math.PI * k) * 9; p.dx = -Math.sin(Math.PI * k) * 10; p.armF = 1.0; p.armB = 1.2; }   // kaçış
+    const p = { armF: -1.3, armB: -1.4, crouch: 0, lean: 0, jump: 0, walk: running, dir: r.d };
+    if (running) { p.lean = 0.14; p.jump = Math.abs(Math.sin(t * 10 + (who === runner ? 0 : 1.3))) * 2; }
+    if (who === chaser) {
+      if (s < RUN0) { p.crouch = 3 * Math.sin(Math.PI * s / RUN0); p.armF = -1.2; p.armB = -1.1; }   // kar topla
+      for (const th of THROWS) {
+        const u = s - (th.at - 0.3);
+        if (u >= 0 && u < 0.3) p.armF = lerp(-1.0, 2.4, u / 0.3);
+        else if (u >= 0.3 && u < 0.55) p.armF = lerp(2.4, 0.3, (u - 0.3) / 0.25);
+      }
+      if (s >= RUN1) { const u = s - RUN1; p.jump = Math.abs(Math.sin(u * 9)) * 5; p.armF = 1.2 + Math.sin(t * 14) * 0.4; p.armB = 1.3; }   // sevinç
+    } else {
+      if (running) { p.armF = -0.6 + Math.sin(t * 10) * 0.9; p.armB = -0.6 - Math.sin(t * 10) * 0.9; }
+      const miss = THROWS[0], u = s - (miss.at + miss.fly - 0.25);
+      if (u >= 0 && u < 0.5) { p.jump = Math.sin(Math.PI * u / 0.5) * 9; p.armF = 1.0; p.armB = 1.2; }   // zıplayıp kaçar
+      if (s >= RUN1) {                                     // kartopunu yedi: sendeler, sonra döner
+        const u2 = s - RUN1;
+        p.lean = u2 < 0.6 ? -0.3 * Math.sin(Math.PI * u2 / 0.6) : 0; p.armF = 1.1; p.armB = 1.3;
+        if (u2 > 0.7) p.dir = -r.d;
+      }
+    }
+    if (s < RUN0 && who === runner) { p.dir = r.d; p.lean = -0.1; p.armF = 0.9; p.armB = 1.1; }   // "eyvah!"
     return p;
   };
-  let ball = null;
-  if (s >= 1.25 && s < 2) {
-    const k = (s - 1.25) / 0.75;
-    const a = { x: thrower.x + thrower.dir * 6, y: ground + 17 };
-    const b = hit ? { x: target.x - thrower.dir * 1, y: ground + 15 } : { x: target.x + thrower.dir * 28, y: ground + 2 };
-    ball = { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) + Math.sin(k * Math.PI) * (hit ? 18 : 26) };
+  let ball = null, thrown = null;
+  for (const th of THROWS) {
+    if (s >= th.at && s < th.at + th.fly) {
+      const k = (s - th.at) / th.fly;
+      const a = { x: fightPos(r, 'chaser', th.at) + r.d * 6, y: ground + 17 };
+      const tx = fightPos(r, 'runner', th.at + th.fly);
+      const b = th.hit ? { x: tx - r.d, y: ground + 15 } : { x: tx + r.d * 22, y: ground + 2 };
+      ball = { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) + Math.sin(k * Math.PI) * (th.hit ? 12 : 22) };
+    }
   }
-  return { idx, s, C, D, thrower, target, hit, ball, pose };
+  const C = r.chaserKey === 'c' ? chaser : runner, D = r.chaserKey === 'c' ? runner : chaser;
+  return { idx, s, r, C, D, runner, chaser, thrower: chaser, target: runner, ball, pose };
 }
 function drawFight() {
   const f = fightState();
-  drift(f.C.x - 12, 18, 2.5); drift(f.D.x + 12, 18, 2.5);   // cephane kümeleri
-  drawSnowball(f.C.x - 13, ground + 2, 1.6); drawSnowball(f.D.x + 12, ground + 2, 1.6);
-  for (const [k, who] of [['c', f.C], ['d', f.D]]) {
-    const o = { ...KIDS[k], dir: who.dir, ...f.pose(who) };
-    if (waving(who.x)) { o.armF = 1.2 + Math.sin(st.t * 12) * 0.5; o.jump = Math.abs(Math.sin(st.t * 8)) * 3; }
-    drawKid(who.x + (o.dx || 0) * who.dir, o);
+  for (const who of [f.runner, f.chaser]) {
+    const o = { ...KIDS[who.key], ...f.pose(who) };
+    if (waving(who.x)) { o.armF = 1.2 + Math.sin(st.t * 12) * 0.5; }
+    drawKid(who.x, o);
   }
   if (f.ball) drawSnowball(f.ball.x, f.ball.y, 2.2);
 }
 function updateFight() {
-  const f = fightState();
-  if (f.s >= 2 && st.fightDone !== f.idx) {
-    st.fightDone = f.idx;
-    if (f.hit) burst(f.target.x - f.thrower.dir, ground + 15, 14, 1.6, ['rgba(255,255,255,1)', 'rgba(220,232,255,1)']);
-    else burst(f.target.x + f.thrower.dir * 28, ground + 2, 10, 1.2, ['rgba(255,255,255,1)']);
-    if (f.idx % 3 === 0) st.kidBubble = { text: pickMessage('kidsFight'), life: 1, x: (f.hit ? f.target : f.thrower).x };
+  const f = fightState(), r = f.r;
+  for (let i = 0; i < THROWS.length; i++) {
+    const th = THROWS[i], id = f.idx * 2 + i;
+    if (f.s >= th.at + th.fly && st.fightDone < id) {
+      st.fightDone = id;
+      const tx = fightPos(r, 'runner', th.at + th.fly);
+      if (th.hit) {
+        burst(tx - r.d, ground + 15, 14, 1.6, ['rgba(255,255,255,1)', 'rgba(220,232,255,1)']);
+        st.kidBubble = { text: pickMessage(f.idx % 2 ? 'kidsTag' : 'kidsFight'), life: 1, x: tx };
+      } else burst(tx + r.d * 22, ground + 2, 8, 1.1, ['rgba(255,255,255,1)']);
+    }
   }
 }
 
@@ -780,7 +792,7 @@ function update(dt) {
   st.puffs = st.puffs.filter((p) => p.life > 0 && p.y < H);
   for (const s of st.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy -= 180 * dt; s.life -= 0.9 * dt; }
   st.sparks = st.sparks.filter((s) => s.life > 0);
-  for (const [key, rate] of [['treeToast', 0.72], ['santaBubble', 0.48], ['houseBubble', 0.36], ['kidBubble', 0.7], ['snowmanBubble', 0.6], ['chaseBubble', 0.8]]) {
+  for (const [key, rate] of [['treeToast', 0.72], ['santaBubble', 0.48], ['houseBubble', 0.36], ['kidBubble', 0.7], ['snowmanBubble', 0.6]]) {
     if (st[key]) { st[key].life -= rate * dt; if (st[key].life <= 0) st[key] = null; }
   }
   // kardan adam olayları
@@ -788,10 +800,6 @@ function update(dt) {
   if (z.s >= 18 && st.snowmanCheered !== z.cyc) { st.snowmanCheered = z.cyc; st.snowmanBubble = { text: pickMessage('snowmanDone'), life: 1 }; burst(snowmanX, ground + 40, 20, 1.8); }
   if (z.s >= 36 && st.snowmanPoofed !== z.cyc) { st.snowmanPoofed = z.cyc; burst(snowmanX, ground + 18, 40, 2.2, ['rgba(255,255,255,1)', 'rgba(225,235,255,1)']); }
   updateFight();
-  // ebelemece: yakalayınca bağır
-  const ch = chaseState();
-  if (st.tagDone === undefined) st.tagDone = ch.tagIdx;
-  if (ch.tagIdx !== st.tagDone) { st.tagDone = ch.tagIdx; const catcher = ch.runner === 'e' ? ch.e : ch.f; st.chaseBubble = { text: pickMessage('kidsTag'), life: 1, x: catcher.x }; }
   // Noel Baba geçerken çocuklar seslensin (teslimat başına bir kez)
   if (st.phase === 'run' && !st.kidsWaved && Math.abs(santa().x - fightX) < 40) {
     st.kidsWaved = true; st.kidBubble = { text: pickMessage('kidsSeeSanta'), life: 1, x: fightX };
@@ -810,7 +818,6 @@ function draw() {
   drift(treeX + TW * TREE_SCALE / 2, 120, 3.5);
   drawSnowmanScene();
   drawFight();
-  drawChase();
   drawSleigh();
   const fg = flyingGift();
   if (fg) drawGiftBox(fg.x, fg.y, 10 * (1 - fg.k * 0.3), fg.k * 7);
@@ -831,7 +838,6 @@ function draw() {
   if (st.santaBubble) bubble(st.santaBubble.text, s.x, ground + s.y + 46, a(st.santaBubble));
   if (st.houseBubble) bubble(st.houseBubble.text, houseX + 55, ground + 160, a(st.houseBubble));
   if (st.kidBubble) bubble(st.kidBubble.text, st.kidBubble.x, ground + 32, a(st.kidBubble), 10);
-  if (st.chaseBubble) bubble(st.chaseBubble.text, st.chaseBubble.x, ground + 34, a(st.chaseBubble), 10);
   if (st.snowmanBubble) bubble(st.snowmanBubble.text, snowmanX, ground + 48, a(st.snowmanBubble), 10);
   drawWishCard();
 }
@@ -850,7 +856,7 @@ function hitTest(x, y) {
   if (inR(treeRect())) return 'tree';
   return null;
 }
-function kidXs(z) { const f = fightState(), c = chaseState(); return [z.a.x, z.b.x, f.C.x, f.D.x, c.e.x, c.f.x]; }
+function kidXs(z) { const f = fightState(); return [z.a.x, z.b.x, f.C.x, f.D.x]; }
 function toWorldPt(e) { return { x: e.clientX, y: H - e.clientY }; }
 function setInteractive(on) {
   if (on === st.interactive) return;
@@ -932,7 +938,7 @@ window.__scene = {
     return {
       tree: pt(tr.x + tr.w / 2, tr.y + tr.h * 0.4), star: pt(sw.x, sw.y), gift: pt(g.x, g.y), santa: pt(s.x, ground + 18),
       house: pt(hr.x + 30, hr.y + 40), wish: pt(wr.x + wr.w / 2, wr.y + wr.h / 2), kid: pt(f.C.x, ground + 12),
-      snowman: pt(snowmanX, ground + 10), chase: chaseState(), chaseKid: pt(chaseState().e.x, ground + 12), empty: pt(W / 2, H - 20), barTop: pt(W / 2, pillTop),
+      snowman: pt(snowmanX, ground + 10), fight: (() => { const f = fightState(); return { C: f.C.x, D: f.D.x, chaser: f.chaser.key, s: f.s }; })(), empty: pt(W / 2, H - 20), barTop: pt(W / 2, pillTop),
     };
   },
   setTime(t) { st.t = t; },

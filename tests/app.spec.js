@@ -149,20 +149,19 @@ test('yıldız, Noel Baba, ev, çocuklar ve kardan adam tıklamalara tepki verir
   expect((await state()).phase).toBe('idle');                         // hiçbiri Noel Baba'yı yollamaz
 });
 
-test('ebelemece oynayan çocuklar koşar, yakalayınca roller değişir', async () => {
-  const xs = [];
-  let runners = new Set();
-  for (let i = 0; i < 30; i++) {
-    await advance(1);
-    const c = (await points()).chase;
-    expect(Number.isFinite(c.e.x) && Number.isFinite(c.f.x)).toBe(true);
-    xs.push(c.e.x); runners.add(c.runner);
+test('kartopu oynayan çocuklar koşarak atar, vurulan döner ve o kovalar', async () => {
+  const cs = [], chasers = [];
+  for (let i = 0; i < 40; i++) {
+    await advance(0.5);
+    const f = (await points()).fight;
+    expect(Number.isFinite(f.C) && Number.isFinite(f.D)).toBe(true);
+    cs.push(f.C); chasers.push(f.chaser);
   }
-  expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(40);   // gerçekten koşuyorlar
-  expect(runners.size).toBe(2);                                     // roller değişiyor
-  await clickAt((await points()).chaseKid);
-  expect((await state()).kidBubble).toBeTruthy();
-  expect((await state()).phase).toBe('idle');
+  expect(Math.max(...cs) - Math.min(...cs)).toBeGreaterThan(60);   // gerçekten koşuyorlar
+  expect(new Set(chasers).size).toBe(2);                            // vurulan kovalamaya başlıyor
+  // roller her turda değişir: art arda gelen turlarda kovalayan farklı
+  const swaps = chasers.filter((c, i) => i > 0 && c !== chasers[i - 1]).length;
+  expect(swaps).toBeGreaterThanOrEqual(3);
 });
 
 test('arka plana alınamaz: odak almaz, gizlense bile geri gelir', async () => {
