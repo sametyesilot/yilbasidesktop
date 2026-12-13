@@ -185,7 +185,7 @@ test('arka plana alınamaz: odak almaz, gizlense bile geri gelir', async () => {
   await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 10000 }).toBe(true);
   await app.evaluate(() => globalThis.__yilbasi.window().minimize());
   await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 10000 }).toBe(true);
-  expect(await app.evaluate(() => globalThis.__yilbasi.window().isAlwaysOnTop())).toBe(true);
+  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isAlwaysOnTop()), { timeout: 10000 }).toBe(true);
 });
 
 test('Windows: tam ekran durumu okunabiliyor (tam ekranda gizlenmek için)', async () => {

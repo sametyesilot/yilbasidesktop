@@ -75,8 +75,8 @@ function createWindow() {
   // tüm masaüstlerinde görünsün; macOS'ta tam ekran bir alana kaydırınca kaybolsun
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false, skipTransformProcessType: true });
   if (isMac && typeof win.setHiddenInMissionControl === 'function') win.setHiddenInMissionControl(true);
-  win.on('hide', () => { if (!hiddenForFullscreen) setTimeout(keepVisible, 50); });
-  win.on('minimize', () => { win.restore(); keepVisible(); });
+  win.on('hide', () => { if (!hiddenForFullscreen) { setTimeout(keepVisible, 50); setTimeout(keepVisible, 300); } });
+  win.on('minimize', () => { win.restore(); keepVisible(); setTimeout(keepVisible, 200); });
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => { win.setBounds(L.bounds); win.showInactive(); });
