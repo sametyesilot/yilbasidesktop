@@ -149,11 +149,47 @@ test('yıldız, Noel Baba, ev, çocuklar ve kardan adam tıklamalara tepki verir
   expect((await state()).phase).toBe('idle');                         // hiçbiri Noel Baba'yı yollamaz
 });
 
+test('ebelemece oynayan çocuklar koşar, yakalayınca roller değişir', async () => {
+  const xs = [];
+  let runners = new Set();
+  for (let i = 0; i < 30; i++) {
+    await advance(1);
+    const c = (await points()).chase;
+    expect(Number.isFinite(c.e.x) && Number.isFinite(c.f.x)).toBe(true);
+    xs.push(c.e.x); runners.add(c.runner);
+  }
+  expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(40);   // gerçekten koşuyorlar
+  expect(runners.size).toBe(2);                                     // roller değişiyor
+  await clickAt((await points()).chaseKid);
+  expect((await state()).kidBubble).toBeTruthy();
+  expect((await state()).phase).toBe('idle');
+});
+
+test('arka plana alınamaz: odak almaz, gizlense bile geri gelir', async () => {
+  const focusable = await app.evaluate(() => globalThis.__yilbasi.window().isFocusable());
+  expect(focusable).toBe(false);
+  await app.evaluate(() => globalThis.__yilbasi.window().hide());
+  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 5000 }).toBe(true);
+  await app.evaluate(() => globalThis.__yilbasi.window().minimize());
+  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 5000 }).toBe(true);
+  expect(await app.evaluate(() => globalThis.__yilbasi.window().isAlwaysOnTop())).toBe(true);
+});
+
+test('Windows: tam ekran durumu okunabiliyor (tam ekranda gizlenmek için)', async () => {
+  test.skip(process.platform !== 'win32', 'sadece Windows');
+  const st = await app.evaluate(() => globalThis.__yilbasi.notificationState());
+  console.log('[windows] SHQueryUserNotificationState =', st);
+  expect(typeof st).toBe('number');
+  expect(st).toBeGreaterThanOrEqual(1);
+  expect(st).toBeLessThanOrEqual(7);
+  expect(await app.evaluate(() => globalThis.__yilbasi.hiddenForFullscreen())).toBe(false);
+});
+
 test('mesajlar çeşitli ve tekrarsız', async () => {
   const m = await page.evaluate(() => window.__scene.messages);
   expect(m.wishes.length).toBeGreaterThanOrEqual(80);
   expect(new Set(m.wishes).size).toBe(m.wishes.length);
-  for (const k of ['treeSend', 'treeBusy', 'santaDepart', 'santaDeliver', 'santaClick', 'houseClick', 'kidsClick', 'snowmanClick']) {
+  for (const k of ['kidsTag', 'treeSend', 'treeBusy', 'santaDepart', 'santaDeliver', 'santaClick', 'houseClick', 'kidsClick', 'snowmanClick']) {
     expect(m[k].length).toBeGreaterThanOrEqual(5);
   }
 });

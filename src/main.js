@@ -60,7 +60,8 @@ function createWindow() {
     ...L.bounds,
     transparent: true, frame: false, resizable: false, movable: false, minimizable: false,
     maximizable: false, fullscreenable: false, hasShadow: false, skipTaskbar: true,
-    focusable: !isWin,            // Windows'ta odak çalmasın (tıklamalar yine çalışır)
+    focusable: false,             // odak çalmasın: tıklamalar çalışır ama uygulama öne gelmez (Cmd+H / Cmd+Q ile gizlenemez)
+    ...(isMac ? { type: 'panel' } : {}),   // macOS: odak almayan panel, menü çubuğu kullanıcının uygulamasında kalır
     alwaysOnTop: true, show: false, backgroundColor: '#00000000',
     enableLargerThanScreen: true,  // macOS pencereyi Dock'un üstüne taşırmasın diye itmesin (kar sarkması için)
     title: 'Yılbaşı Ağacı',
@@ -71,13 +72,54 @@ function createWindow() {
     },
   });
   applyTopLevel();
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });   // tam ekran uygulamalarda (Dock gizliyken) görünmesin
+  // tüm masaüstlerinde görünsün; macOS'ta tam ekran bir alana kaydırınca kaybolsun
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false, skipTransformProcessType: true });
+  if (isMac && typeof win.setHiddenInMissionControl === 'function') win.setHiddenInMissionControl(true);
+  win.on('hide', () => { if (!hiddenForFullscreen) setTimeout(keepVisible, 50); });
+  win.on('minimize', () => { win.restore(); keepVisible(); });
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => { win.setBounds(L.bounds); win.showInactive(); });
 
   // Windows'ta görev çubuğuna tıklanınca öne geçebilir: düzenli olarak en üste geri al
-  if (isWin) setInterval(() => { if (win && !win.isDestroyed()) { applyTopLevel(); win.moveTop(); } }, 4000);
+  // Arka plana alınamasın: düzenli olarak görünür ve en üstte olduğundan emin ol
+  setInterval(keepVisible, 1500);
+}
+
+// ---- Arka plana alınmayı engelle, sadece tam ekranda gizlen ----
+let hiddenForFullscreen = false;
+function keepVisible() {
+  if (!win || win.isDestroyed()) return;
+  const full = isWin && fullscreenAppActive();
+  if (full !== hiddenForFullscreen) {
+    hiddenForFullscreen = full;
+    if (full) { win.hide(); return; }
+  }
+  if (hiddenForFullscreen) return;
+  if (!win.isVisible()) win.showInactive();
+  applyTopLevel();
+  if (isWin) win.moveTop();
+}
+
+// Windows: tam ekran oyun / video / sunum açık mı? (sistemin "rahatsız etme" durumu)
+// QUNS_BUSY = 2 (tam ekran uygulama), QUNS_RUNNING_D3D_FULL_SCREEN = 3, QUNS_PRESENTATION_MODE = 4
+let queryNotificationState = null;
+function fullscreenAppActive() {
+  try {
+    if (!queryNotificationState) {
+      const koffi = require('koffi');
+      const shell32 = koffi.load('shell32.dll');
+      queryNotificationState = shell32.func('long __stdcall SHQueryUserNotificationState(_Out_ int *state)');
+    }
+    const out = [0];
+    if (queryNotificationState(out) !== 0) return false;
+    return out[0] === 2 || out[0] === 3 || out[0] === 4;
+  } catch { return false; }
+}
+function notificationState() {   // testler için
+  if (!isWin) return null;
+  fullscreenAppActive();
+  try { const o = [0]; queryNotificationState(o); return o[0]; } catch (e) { return 'hata: ' + e.message; }
 }
 function applyTopLevel() {
   // macOS: Dock'un da üstünde (kar Dock'a sarkabilsin); Windows: görev çubuğunun üstünde
@@ -130,7 +172,8 @@ ipcMain.on('scene:interactive', (_e, on) => setInteractive(!!on));
 ipcMain.on('scene:mode', (_e, m) => { settings.mode = m; saveSettings(); buildTray(); });
 
 // Testler için ana süreç durumuna erişim
-globalThis.__yilbasi = { isInteractive: () => interactive, layout: () => computeLayout(), window: () => win };
+globalThis.__yilbasi = { isInteractive: () => interactive, layout: () => computeLayout(), window: () => win,
+  notificationState, hiddenForFullscreen: () => hiddenForFullscreen, keepVisible };
 
 app.whenReady().then(() => {
   if (isMac && app.dock) app.dock.hide();   // Dock'ta ayrı ikon olmasın

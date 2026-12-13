@@ -140,6 +140,7 @@ const MESSAGES = {
     'Hile yok! 🙅', 'Kar çok güzel! 🌨️',
   ],
   kidsFight: ['Iska! 😜', 'Vurdum! 🎯', 'Ahh! 😂', 'Kaç! 🏃', 'Al bakalım! ❄️', 'Hah! 😆'],
+  kidsTag: ['Ebe sensin! 😄', 'Yakaladım! 🙌', 'Kaçamazsın! 🏃', 'Hahaha! 😂', 'Sıra sende! 👉', 'Tuttum seni! ✋'],
   kidsSeeSanta: ['Noel Baba! 👋', 'Bize de hediye! 🎁', 'Ho ho ho! 😄', 'Rudolf\'u gördüm! 🦌'],
   snowmanClick: [
     'Burnum havuç! 🥕', 'Erimek istemiyorum! 🥶', 'Şapkam nasıl? 🎩', 'Kucak ister misin? ☃️',

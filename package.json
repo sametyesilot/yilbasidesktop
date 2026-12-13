@@ -80,5 +80,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/sametyesilot/yilbasidesktop.git"
+  },
+  "dependencies": {
+    "koffi": "^3.5.0"
   }
 }
