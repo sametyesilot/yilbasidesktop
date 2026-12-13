@@ -10,7 +10,6 @@ import ApplicationServices
 // ---- Ayarlanabilir değerler ----
 let RUN_SECONDS: Double = 10      // ağaçtan eve gidiş süresi
 let BACK_SECONDS: Double = 5      // evden ağaca dönüş süresi
-let AUTO_WAIT: Double = 15        // ağaca tıklanmazsa ağaçta bekleyip kendiliğinden yola çıkma süresi
 let TREE_SCALE: CGFloat = 0.6     // ağaç boyutu (1 = eski boyut)
 let SCENE_H: CGFloat = 235        // şeridin yüksekliği
 let SANTA_SCALE: CGFloat = 1.0
@@ -87,7 +86,7 @@ final class SceneView: NSView {
     let tPick = 1.0, tToss = 1.6, tCheer = 1.6
     var total: Double { tPick + RUN_SECONDS + tToss + tCheer + BACK_SECONDS }
     var lastPhase: Phase = .pick
-    var idle = false          // ağacın yanında bekliyor
+    var idle = true           // ağacın yanında bekliyor (açılışta da)
     var idleTime: Double = 0
     var pending = 0           // ağaca tıklanarak sıraya alınan hediyeler
 
@@ -197,11 +196,8 @@ final class SceneView: NSView {
             pending += 1
             treeToast = ("🎁 Yeni hediye yolda!", 1)
             santaBubble = ("Ho ho ho! Gidiyorum!", 1)
-        } else if pending < 3 {
-            pending += 1
-            treeToast = ("🎁 Sıraya alındı (\(pending))", 1)
-        } else {
-            treeToast = ("Noel Baba'nın elleri dolu! 😅", 1)
+        } else {   // yoldayken tıklama sıraya alınmaz: bir tıklama = bir gidiş-dönüş
+            treeToast = ("Noel Baba zaten yolda! 🛷", 1)
         }
         play("Tink")
     }
@@ -216,7 +212,7 @@ final class SceneView: NSView {
         t += CGFloat(dt)
         if idle {
             idleTime += dt
-            if pending > 0 || idleTime >= AUTO_WAIT { startDelivery() }
+            if pending > 0 { startDelivery() }   // sadece ağaca tıklanınca yola çıkar
         } else {
             cycle += dt
             if cycle >= total { idle = true; idleTime = 0; cycle = 0 }

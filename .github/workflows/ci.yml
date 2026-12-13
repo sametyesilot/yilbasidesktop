@@ -1,0 +1,126 @@
+name: Test, paketle, yayınla
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Testler (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uçtan uca testler (gerçek Electron penceresi)
+        run: npx playwright test
+      - name: Ekran görüntüleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri-${{ matrix.os }}
+          path: test-results/
+          retention-days: 14
+
+  build:
+    name: Paketle (${{ matrix.os }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npx electron-builder --win --publish never
+          - os: macos-latest
+            cmd: npx electron-builder --mac --publish never
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.cmd }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paket-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+          retention-days: 14
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paket-*
+          merge-multiple: true
+          path: dist
+      - run: ls -la dist
+      - name: Release oluştur ve dosyaları ekle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" --title "Yılbaşı Ağacı ${GITHUB_REF_NAME}" \
+            --notes "Windows: YilbasiAgaci-Setup (kurulum) veya Portable (kurulumsuz). macOS: Apple Silicon için mac-arm64, Intel için mac-x64. Kurulum adımları README'de."
+
+  install-test:
+    name: Tek satır kurulum testi (${{ matrix.os }})
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows — irm | iex ile kur
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $s = Invoke-RestMethod "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/install-windows.ps1"
+          Invoke-Expression $s
+          Start-Sleep -Seconds 8
+          $p = Get-Process YilbasiAgaci -ErrorAction SilentlyContinue
+          if (-not $p) { throw "Uygulama çalışmıyor" }
+          Write-Host "Çalışıyor: $($p.Count) süreç"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force kurulum | Out-Null
+          $bmp.Save("$PWD\kurulum\windows-kurulum.png", [System.Drawing.Imaging.ImageFormat]::Png)
+      - name: macOS — curl | bash ile kur
+        if: runner.os == 'macOS'
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/install-mac.sh" | bash
+          sleep 8
+          pgrep -x YilbasiAgaci || (echo "Uygulama çalışmıyor" && exit 1)
+          mkdir -p kurulum && screencapture -x kurulum/macos-kurulum.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kurulum-${{ matrix.os }}
+          path: kurulum/
