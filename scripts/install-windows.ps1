@@ -26,20 +26,32 @@
         Write-Host "🔎 En son sürüm aranıyor..."
 
         $headers = @{ 'User-Agent' = 'yilbasi-installer'; 'Accept' = 'application/vnd.github+json' }
+        $indirmeUrl = $null; $dosyaAdi = $null
         try {
             $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers -UseBasicParsing
-        } catch {
-            throw "Yayınlanmış bir sürüm bulunamadı (ya da GitHub'a ulaşılamadı)."
+            $asset = $release.assets | Where-Object { $_.name -like "$appName-Setup-*.exe" } | Select-Object -First 1
+            if ($asset) { $indirmeUrl = $asset.browser_download_url; $dosyaAdi = $asset.name }
+        } catch { }
+        if (-not $indirmeUrl) {
+            # API'ye ulaşılamazsa (ör. istek sınırı): "latest" sayfasının yönlendirmesinden sürümü bul
+            try {
+                $req = [System.Net.HttpWebRequest]::Create("https://github.com/$repo/releases/latest")
+                $req.AllowAutoRedirect = $false; $req.UserAgent = 'yilbasi-installer'
+                $resp = $req.GetResponse(); $konum = $resp.Headers['Location']; $resp.Close()
+                $etiket = ($konum -split '/')[-1]
+                if ($etiket -match '^v(.+)$') {
+                    $dosyaAdi = "$appName-Setup-$($Matches[1]).exe"
+                    $indirmeUrl = "https://github.com/$repo/releases/download/$etiket/$dosyaAdi"
+                }
+            } catch { }
+        }
+        if (-not $indirmeUrl) {
+            throw "Yayınlanmış bir sürüm bulunamadı (ya da GitHub'a ulaşılamadı). https://github.com/$repo/releases"
         }
 
-        $asset = $release.assets | Where-Object { $_.name -like "$appName-Setup-*.exe" } | Select-Object -First 1
-        if (-not $asset) {
-            throw "Bu sürümde Windows kurulum dosyası ($appName-Setup-*.exe) bulunamadı."
-        }
-
-        $hedef = Join-Path $env:TEMP $asset.name
-        Write-Host "⬇️  İndiriliyor: $($asset.name)"
-        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $hedef -UseBasicParsing -Headers @{ 'User-Agent' = 'yilbasi-installer' }
+        $hedef = Join-Path $env:TEMP $dosyaAdi
+        Write-Host "⬇️  İndiriliyor: $dosyaAdi"
+        Invoke-WebRequest -Uri $indirmeUrl -OutFile $hedef -UseBasicParsing -Headers @{ 'User-Agent' = 'yilbasi-installer' }
         Unblock-File -Path $hedef -ErrorAction SilentlyContinue
 
         Write-Host "🛑 Açık olan eski sürüm kapatılıyor (varsa)..."
@@ -53,9 +65,19 @@
         }
         Remove-Item -Path $hedef -Force -ErrorAction SilentlyContinue
 
-        $exe = Join-Path $env:LOCALAPPDATA "Programs\$appName\$appName.exe"
-        if (Test-Path $exe) {
+        # Kurulum klasörü sürüme göre değişebilir: bilinen yerlere bak, yoksa Programs altında ara
+        $exe = $null
+        foreach ($aday in @("Programs\$appName\$appName.exe", "Programs\yilbasidesktop\$appName.exe")) {
+            $yol = Join-Path $env:LOCALAPPDATA $aday
+            if (Test-Path $yol) { $exe = $yol; break }
+        }
+        if (-not $exe) {
+            $bulunan = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Programs') -Filter "$appName.exe" -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($bulunan) { $exe = $bulunan.FullName }
+        }
+        if ($exe) {
             Write-Host "🚀 Uygulama başlatılıyor..."
+            Write-Host "   $exe"
             Start-Process -FilePath $exe
         } else {
             Write-Host "ℹ️  Uygulama Başlat menüsünden '$appName' adıyla açılabilir." -ForegroundColor Yellow

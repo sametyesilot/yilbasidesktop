@@ -28,16 +28,25 @@ main() {
   fi
 
   echo "🔎 En son sürüm aranıyor..."
-  local api_json
+  local api_json url=""
   api_json="$(curl -fsSL -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null)" \
-    || hata "Yayınlanmış bir sürüm bulunamadı (ya da GitHub'a ulaşılamadı). Lütfen https://github.com/$REPO/releases adresini kontrol edin."
-
-  local url
-  url="$(printf '%s\n' "$api_json" \
-    | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-mac-'"$arch"'\.zip"' \
-    | head -n 1 \
-    | sed -E 's/.*"(https:[^"]*)"$/\1/')" || true
+    "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null)" || api_json=""
+  if [ -n "$api_json" ]; then
+    url="$(printf '%s\n' "$api_json" \
+      | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-mac-'"$arch"'\.zip"' \
+      | head -n 1 \
+      | sed -E 's/.*"(https:[^"]*)"$/\1/')" || true
+  fi
+  if [ -z "$url" ]; then
+    # API'ye ulaşılamazsa (ör. istek sınırı): "latest" sayfasının yönlendirmesinden sürümü bul
+    local loc tag
+    loc="$(curl -fsSI -o /dev/null -w '%{redirect_url}' "https://github.com/$REPO/releases/latest" 2>/dev/null)" || loc=""
+    tag="${loc##*/}"
+    case "$tag" in
+      v?*) url="https://github.com/$REPO/releases/download/$tag/$APP_NAME-${tag#v}-mac-$arch.zip" ;;
+    esac
+  fi
+  [ -n "$url" ] || hata "Yayınlanmış bir sürüm bulunamadı (ya da GitHub'a ulaşılamadı). Lütfen https://github.com/$REPO/releases adresini kontrol edin."
 
   [ -n "${url:-}" ] || hata "Bu Mac için ($arch) indirme dosyası bulunamadı. Lütfen https://github.com/$REPO/releases/latest adresinden elle indirin."
 
