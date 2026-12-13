@@ -1,4 +1,4 @@
-﻿# Yılbaşı Ağacı — Windows tek satırlık kurulum
+# Yılbaşı Ağacı — Windows tek satırlık kurulum
 #   irm https://raw.githubusercontent.com/sametyesilot/yilbasidesktop/main/scripts/install-windows.ps1 | iex
 
 & {

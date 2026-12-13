@@ -1,0 +1,44 @@
+name: Kurulum testi (elle)
+
+# Yayınlanmış son sürümü tek satırlık kurulum betikleriyle gerçek Windows ve macOS makinelerinde dener.
+on:
+  workflow_dispatch:
+
+jobs:
+  install-test:
+    name: Tek satır kurulum testi (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows — irm | iex ile kur
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $s = Invoke-RestMethod "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/install-windows.ps1"
+          Invoke-Expression $s
+          Start-Sleep -Seconds 8
+          $p = Get-Process YilbasiAgaci -ErrorAction SilentlyContinue
+          if (-not $p) { throw "Uygulama çalışmıyor" }
+          Write-Host "Çalışıyor: $($p.Count) süreç"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force kurulum | Out-Null
+          $bmp.Save("$PWD\kurulum\windows-kurulum.png", [System.Drawing.Imaging.ImageFormat]::Png)
+      - name: macOS — curl | bash ile kur
+        if: runner.os == 'macOS'
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/install-mac.sh" | bash
+          sleep 8
+          pgrep -x YilbasiAgaci || (echo "Uygulama çalışmıyor" && exit 1)
+          mkdir -p kurulum && screencapture -x kurulum/macos-kurulum.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kurulum-${{ matrix.os }}
+          path: kurulum/

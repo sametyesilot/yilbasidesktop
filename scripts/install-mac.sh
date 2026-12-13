@@ -41,9 +41,9 @@ main() {
 
   [ -n "${url:-}" ] || hata "Bu Mac için ($arch) indirme dosyası bulunamadı. Lütfen https://github.com/$REPO/releases/latest adresinden elle indirin."
 
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "${TMP_DIR:-}"' EXIT
+  local tmp="$TMP_DIR"
 
   echo "⬇️  İndiriliyor: $(basename "$url")"
   curl -fL --progress-bar -o "$tmp/app.zip" "$url" || hata "İndirme başarısız oldu."
