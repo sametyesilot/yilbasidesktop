@@ -139,7 +139,10 @@ const MESSAGES = {
     'Sen de gel! 🙌', 'Burnum dondu! 🥶', 'Eldivenim ıslandı! 🧤', 'Ben kazanıyorum! 🏆',
     'Hile yok! 🙅', 'Kar çok güzel! 🌨️',
   ],
-  kidsFight: ['Iska! 😜', 'Vurdum! 🎯', 'Ahh! 😂', 'Kaç! 🏃', 'Al bakalım! ❄️', 'Hah! 😆'],
+  kidsFight: ['Vurdum! 🎯', 'Ahh! 😂', 'Al bakalım! ❄️', 'Hah! 😆', 'Tam isabet! 🎯', 'Ay soğuk! 🥶', 'Ensemden girdi! 😫'],
+  kidsMiss: ['Iska! 😜', 'Tutturamadın! 😝', 'Kıl payı! 😅', 'Daha hızlı at! 😛', 'Bana değmedi! 🙃'],
+  kidsBig: ['Bu ne büyüklük! 😱', 'Kar yığını oldum! ☃️', 'Dev kartopu! 💥', 'Gömüldüm! 😵', 'Kardan adama döndüm! ⛄', 'Bu haksızlık! 😤'],
+  kidsSlip: ['Aaa kayıyorum! 😵', 'Buz varmış! 🧊', 'Hoppala! 🙈', 'Düştüüüm! 😂', 'Kim buz bıraktı buraya?! 😠', 'Popom dondu! 🥶'],
   kidsTag: ['Şimdi sıra bende! 😤', 'Gel buraya! 🏃', 'Bekle sen! ❄️', 'Ödeşeceğiz! 😆', 'Kaçamazsın! 🏃', 'İntikam zamanı! ⛄'],
   kidsSeeSanta: ['Noel Baba! 👋', 'Bize de hediye! 🎁', 'Ho ho ho! 😄', 'Rudolf\'u gördüm! 🦌'],
   snowmanClick: [

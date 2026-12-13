@@ -149,19 +149,33 @@ test('yıldız, Noel Baba, ev, çocuklar ve kardan adam tıklamalara tepki verir
   expect((await state()).phase).toBe('idle');                         // hiçbiri Noel Baba'yı yollamaz
 });
 
-test('kartopu oynayan çocuklar koşarak atar, vurulan döner ve o kovalar', async () => {
-  const cs = [], chasers = [];
-  for (let i = 0; i < 40; i++) {
-    await advance(0.5);
+test('kartopu: 5 farklı senaryo, kaçışırken aralarında mesafe var, vurulan döner ve o kovalar', async () => {
+  const seen = new Set(), chasers = [], cs = [];
+  let minGapRunning = Infinity, balls = 0;
+  for (let i = 0; i < 380; i++) {
+    await advance(0.25);
     const f = (await points()).fight;
     expect(Number.isFinite(f.C) && Number.isFinite(f.D)).toBe(true);
-    cs.push(f.C); chasers.push(f.chaser);
+    seen.add(f.scenario); chasers.push(f.chaser); cs.push(f.C); balls += f.balls;
+    if (f.runnerSpeed > 40) minGapRunning = Math.min(minGapRunning, Math.abs(f.C - f.D));
   }
-  expect(Math.max(...cs) - Math.min(...cs)).toBeGreaterThan(60);   // gerçekten koşuyorlar
-  expect(new Set(chasers).size).toBe(2);                            // vurulan kovalamaya başlıyor
-  // roller her turda değişir: art arda gelen turlarda kovalayan farklı
+  expect([...seen].sort()).toEqual(['atisma', 'dev', 'egilme', 'kayma', 'kosarken']);   // 5 senaryonun hepsi
+  expect(minGapRunning).toBeGreaterThan(40);                       // koşarken birbirinden uzak
+  expect(Math.max(...cs) - Math.min(...cs)).toBeGreaterThan(100);   // gerçekten koşuyorlar
+  expect(balls).toBeGreaterThan(10);                                // kartopu uçuyor
   const swaps = chasers.filter((c, i) => i > 0 && c !== chasers[i - 1]).length;
-  expect(swaps).toBeGreaterThanOrEqual(3);
+  expect(swaps).toBeGreaterThanOrEqual(8);                          // vurulan her seferinde kovalamaya başlıyor
+});
+
+test('kartopu: turlar arasında çocuklar ışınlanmaz (konumlar kesintisiz)', async () => {
+  let prev = (await points()).fight;
+  for (let i = 0; i < 1600; i++) {
+    await advance(0.05);
+    const f = (await points()).fight;
+    expect(Math.abs(f.C - prev.C)).toBeLessThan(12);
+    expect(Math.abs(f.D - prev.D)).toBeLessThan(12);
+    prev = f;
+  }
 });
 
 test('arka plana alınamaz: odak almaz, gizlense bile geri gelir', async () => {
@@ -188,7 +202,7 @@ test('mesajlar çeşitli ve tekrarsız', async () => {
   const m = await page.evaluate(() => window.__scene.messages);
   expect(m.wishes.length).toBeGreaterThanOrEqual(80);
   expect(new Set(m.wishes).size).toBe(m.wishes.length);
-  for (const k of ['kidsTag', 'treeSend', 'treeBusy', 'santaDepart', 'santaDeliver', 'santaClick', 'houseClick', 'kidsClick', 'snowmanClick']) {
+  for (const k of ['kidsTag', 'kidsMiss', 'kidsBig', 'kidsSlip', 'treeSend', 'treeBusy', 'santaDepart', 'santaDeliver', 'santaClick', 'houseClick', 'kidsClick', 'snowmanClick']) {
     expect(m[k].length).toBeGreaterThanOrEqual(5);
   }
 });
