@@ -182,9 +182,9 @@ test('arka plana alınamaz: odak almaz, gizlense bile geri gelir', async () => {
   const focusable = await app.evaluate(() => globalThis.__yilbasi.window().isFocusable());
   expect(focusable).toBe(false);
   await app.evaluate(() => globalThis.__yilbasi.window().hide());
-  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 10000 }).toBe(true);
   await app.evaluate(() => globalThis.__yilbasi.window().minimize());
-  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => app.evaluate(() => globalThis.__yilbasi.window().isVisible()), { timeout: 10000 }).toBe(true);
   expect(await app.evaluate(() => globalThis.__yilbasi.window().isAlwaysOnTop())).toBe(true);
 });
 

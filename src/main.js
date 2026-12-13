@@ -96,6 +96,7 @@ function keepVisible() {
     if (full) { win.hide(); return; }
   }
   if (hiddenForFullscreen) return;
+  if (win.isMinimized()) win.restore();
   if (!win.isVisible()) win.showInactive();
   applyTopLevel();
   if (isWin) win.moveTop();
