@@ -13,7 +13,6 @@ const SCENE_H = 290;   // sahne şeridinin yüksekliği (px)
 const BELOW = 24;      // pencerenin Dock/görev çubuğu kenarının altına taşan kısmı (kar sarkması için)
 
 if (!TEST && !app.requestSingleInstanceLock()) { app.quit(); }
-if (isMac && app.dock) app.dock.hide();   // Dock'ta ayrı ikon olmasın
 
 let win = null, tray = null;
 let interactive = false;
@@ -134,6 +133,7 @@ ipcMain.on('scene:mode', (_e, m) => { settings.mode = m; saveSettings(); buildTr
 globalThis.__yilbasi = { isInteractive: () => interactive, layout: () => computeLayout(), window: () => win };
 
 app.whenReady().then(() => {
+  if (isMac && app.dock) app.dock.hide();   // Dock'ta ayrı ikon olmasın
   settings = loadSettings();
   createWindow();
   buildTray();

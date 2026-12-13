@@ -1,168 +1,114 @@
 # 🎄 Yılbaşı Ağacı
 
-Dock'un (macOS) ya da görev çubuğunun (Windows) üstüne kurulan küçük, şeffaf bir yılbaşı sahnesi.
-Dock'un kenarından sarkan karlar ve buz sarkıtları, sağda minik bir yılbaşı ağacı, solda bacası tüten
-karlı bir ev, yol boyunca kardan adam yapan ve kartopu oynayan çocuklar… ve ağacın yanında bekleyen,
-ren geyikli kızağıyla minicik bir Noel Baba. Sahne tıklamaları engellemez; Dock'u ve görev çubuğunu
-her zamanki gibi kullanmaya devam edersiniz. Windows ve macOS'ta çalışır.
+Dock'un (macOS) ya da görev çubuğunun (Windows) üstüne kurulan, şeffaf ve etkileşimli bir yılbaşı sahnesi.
 
-**Neler var?**
+![Yılbaşı Ağacı önizleme](docs/onizleme.png)
 
-- ❄️ Dock / görev çubuğunun üstünde gerçekçi kar ve buz sarkıtları
-- 🎄 Işıkları değiştirilebilen yılbaşı ağacı (yıldıza tıklayınca havai fişek!)
-- 🏠 Bacası tüten karlı ev, ⛄ kardan adam yapan ve kartopu oynayan çocuklar
-- 🎅 Ağaca tıklayınca yola çıkıp eve hediye bırakan Noel Baba
-- 🎁 Hediyeyi açınca rastgele bir yeni yıl dileği (bir sürü farklı dilek var)
-- ⏳ Ağacın üstüne gelince yılbaşına geri sayım
-- 🔔 Menü çubuğunda / bildirim alanında 🎄 simgesiyle ayarlar (kar, ses, ışık modu, başlangıçta açılma…)
+- ❄️ Dock'un / görev çubuğunun kenarından sarkan gerçekçi kar, buz sarkıtları ve damlayan su
+- 🎄 Sağda ışıklı yılbaşı ağacı, solda bacası tüten karlı bir ev
+- ⛄ Yol boyunca kardan adam yapan ve kartopu oynayan çocuklar
+- 🎅 **Ağaca tıklayınca** ren geyikli kızağıyla eve gidip bacaya hediye atan minyon Noel Baba
+- 🎁 Bacadaki hediyeyi açınca 90'dan fazla dilekten rastgele bir yeni yıl dileği
+- 🖱️ Sahne tıklamaları engellemez: Dock'u ve görev çubuğunu her zamanki gibi kullanırsınız
 
 ---
 
-## ⚡ Hızlı kurulum
+## ⚡ Kurulum (tek satır)
 
-### macOS
+### 🍎 macOS
 
-**Terminal**'i açın (Spotlight'ı `⌘ + Boşluk` ile açıp "Terminal" yazın) ve şu satırı yapıştırıp Enter'a basın:
+**Terminal**'i açın (`⌘ + Boşluk` → "Terminal") ve yapıştırın:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sametyesilot/yilbasidesktop/main/scripts/install-mac.sh | bash
 ```
 
-Betik Mac'inize uygun sürümü (Apple Silicon ya da Intel) indirir, `~/Applications` klasörüne kurar ve açar.
+### 🪟 Windows
 
-### Windows
-
-Başlat menüsüne **PowerShell** yazıp açın (yönetici olarak açmanıza gerek yok) ve şu satırı yapıştırıp Enter'a basın:
+Başlat menüsünden **PowerShell**'i açın (yönetici gerekmez) ve yapıştırın:
 
 ```powershell
 irm https://raw.githubusercontent.com/sametyesilot/yilbasidesktop/main/scripts/install-windows.ps1 | iex
 ```
 
-Betik kurulum dosyasını indirir, sessizce kurar ve uygulamayı başlatır.
+Her iki komut da bilgisayarınıza uygun son sürümü indirir, kurar ve açar. Bu kadar! 🎉
 
----
+<details>
+<summary><b>Elle kurmak isterseniz</b></summary>
 
-## 📦 Elle kurulum
+[Son sürüm sayfasından](https://github.com/sametyesilot/yilbasidesktop/releases/latest) uygun dosyayı indirin:
 
-1. [Son sürüm sayfasını](https://github.com/sametyesilot/yilbasidesktop/releases/latest) açın.
-2. Aşağıdaki tablodan size uygun dosyayı indirin:
+| Sistem | Dosya |
+|---|---|
+| macOS — Apple Silicon (M1/M2/M3/M4) | `YilbasiAgaci-<sürüm>-mac-arm64.zip` |
+| macOS — Intel | `YilbasiAgaci-<sürüm>-mac-x64.zip` |
+| Windows — kurulumlu (önerilen) | `YilbasiAgaci-Setup-<sürüm>.exe` |
+| Windows — kurulumsuz | `YilbasiAgaci-Portable-<sürüm>.exe` |
 
-   | Sistem  | İşlemci / tür                         | Dosya                                   |
-   |---------|----------------------------------------|-----------------------------------------|
-   | macOS   | Apple Silicon (M1, M2, M3, M4…)        | `YilbasiAgaci-<sürüm>-mac-arm64.zip`    |
-   | macOS   | Intel                                  | `YilbasiAgaci-<sürüm>-mac-x64.zip`      |
-   | Windows | Kurulumlu (önerilen)                   | `YilbasiAgaci-Setup-<sürüm>.exe`        |
-   | Windows | Taşınabilir (kurulum yok)              | `YilbasiAgaci-Portable-<sürüm>.exe`     |
+- **macOS:** zip'i açın, `YilbasiAgaci.app`'i **Uygulamalar**'a sürükleyin, sağ tıklayıp **Aç** deyin.
+  "Hasarlı" uyarısı çıkarsa: `xattr -dr com.apple.quarantine /Applications/YilbasiAgaci.app`
+- **Windows:** dosyayı çalıştırın. "Windows bilgisayarınızı korudu" çıkarsa **Ek bilgi → Yine de çalıştır**.
 
-   > Mac'inizin işlemcisini öğrenmek için: sol üstteki Apple menüsü → **Bu Mac Hakkında**. "Apple M…" yazıyorsa Apple Silicon'dır.
-
-3. **macOS:** zip'i açın, çıkan `YilbasiAgaci.app` dosyasını **Uygulamalar** klasörüne sürükleyin ve açın.
-   **Windows:** `Setup` dosyasını çalıştırın; tek tıkla, yönetici izni istemeden kurulur. Taşınabilir sürümü ise doğrudan çalıştırmanız yeterli.
-
-### ⚠️ "Güvenlik uyarısı" çıkarsa
-
-Uygulama ücretli bir geliştirici sertifikasıyla imzalanmadığı için sistem ilk açılışta uyarı verebilir. Bu normaldir:
-
-- **Windows (SmartScreen):** "Windows kişisel bilgisayarınızı korudu" penceresinde **Ek bilgi** → **Yine de çalıştır**.
-- **macOS (Gatekeeper):** Uygulamaya sağ tıklayıp **Aç**'ı seçin ve çıkan pencerede tekrar **Aç**'a basın.
-  "Hasarlı" ya da "açılamıyor" derse Terminal'de şunu çalıştırın:
-
-  ```bash
-  xattr -dr com.apple.quarantine /Applications/YilbasiAgaci.app
-  ```
-
-  (Uygulamayı başka bir yere koyduysanız yolu ona göre değiştirin. Hızlı kurulum bunu sizin yerinize zaten yapar.)
+Bu uyarılar uygulama ücretli bir sertifikayla imzalanmadığı için çıkar; tek satır kurulum bunları sizin yerinize halleder.
+</details>
 
 ---
 
 ## 🎅 Nasıl kullanılır
 
-| Ne yaparsanız              | Ne olur                                                                                   |
-|----------------------------|-------------------------------------------------------------------------------------------|
-| 🎄 Ağaca tıklayın          | Noel Baba kızağıyla eve gider (10 sn), bacadan hediye atar ve geri döner (5 sn).           |
-| 🎄 O yoldayken tekrar tıklayın | Sıraya alınmaz, "zaten yolda" der. Her tıklama tek bir gidiş-dönüştür; kendiliğinden asla yola çıkmaz. |
-| 🎁 Bacanın üstündeki hediyeye tıklayın | Rastgele bir yeni yıl dileğinin yazılı olduğu bir kart açılır.                 |
-| ⭐ Yıldıza tıklayın        | Işık modu değişir, havai fişekler patlar.                                                  |
-| 🖱️ Ağacın üstüne gelin     | Yılbaşına kalan süre görünür.                                                              |
-| 🎅 Noel Baba'ya, 🏠 eve, 👧 çocuklara, ⛄ kardan adama tıklayın | Küçük tepkiler ve mesajlar.                         |
+| Ne yaparsanız | Ne olur |
+|---|---|
+| 🎄 **Ağaca tıklayın** | Noel Baba yola çıkar: eve gider (10 sn), hediyeyi bacaya atar, geri döner (5 sn). |
+| 🎄 Yoldayken tekrar tıklayın | "Zaten yolda" der. Her tıklama tek bir gidiş-dönüştür, kendiliğinden asla gitmez. |
+| 🎁 Bacadaki hediyeye tıklayın | Yeni yıl dileği kartı açılır; karta tıklayınca kapanır. |
+| ⭐ Yıldıza tıklayın | Işık modu değişir, havai fişek patlar. |
+| 🖱️ Ağacın üstüne gelin | Yılbaşına kalan süre görünür. |
+| 🎅 🏠 👧 ⛄ Noel Baba'ya, eve, çocuklara, kardan adama tıklayın | Her seferinde farklı bir tepki ve mesaj. |
 
-**🎄 simgesi (menü):** macOS'ta sağ üstteki menü çubuğunda, Windows'ta görev çubuğunun sağındaki bildirim
-alanındadır (görünmüyorsa `^` okuna tıklayın). Buradan:
-
-- Işık modunu seçebilir,
-- Karı ve sesi açıp kapatabilir,
-- **Noel Baba'yı yolla 🎅** ile ağaca tıklamadan da yollayabilir,
-- **Başlangıçta aç** seçeneğini işaretleyebilir,
-- **Sahne genişliği**ni ayarlayabilir,
-- **Çıkış** ile uygulamayı kapatabilirsiniz.
-
-Uygulamanın Dock'ta / görev çubuğunda ayrı bir simgesi yoktur; kontrol tamamen 🎄 menüsündedir.
-
----
-
-## 🚀 Başlangıçta otomatik açılsın
-
-🎄 menüsünü açın ve **Başlangıçta aç** seçeneğini işaretleyin. Bilgisayar her açıldığında sahne kendiliğinden gelir.
-Kapatmak için aynı seçeneğin işaretini kaldırmanız yeterli.
+**🎄 menüsü** — macOS'ta üstteki menü çubuğunda, Windows'ta sağ alttaki bildirim alanında (görünmüyorsa `^`):
+Noel Baba'yı yolla · ışık modu · kar · ses · sahne genişliği · **Başlangıçta aç** · Çıkış
 
 ---
 
 ## 🗑️ Kaldırma
 
-Önce 🎄 menüsünden **Çıkış** yapın (ve "Başlangıçta aç" işaretliyse kaldırın), sonra:
+Önce 🎄 menüsünden **Çıkış**, sonra:
 
-- **macOS:** `~/Applications/YilbasiAgaci.app` dosyasını (elle kurduysanız `/Applications/YilbasiAgaci.app`) çöp kutusuna atın.
-  Terminal'den: `rm -rf ~/Applications/YilbasiAgaci.app`
-- **Windows (kurulumlu):** **Ayarlar → Uygulamalar → YilbasiAgaci → Kaldır**.
-- **Windows (taşınabilir):** `.exe` dosyasını silmeniz yeterli.
+- **macOS:** `rm -rf ~/Applications/YilbasiAgaci.app`
+- **Windows:** Ayarlar → Uygulamalar → **YilbasiAgaci** → Kaldır (kurulumsuz sürümde `.exe`'yi silin)
 
 ---
 
 ## 🛠️ Sorun giderme
 
-- **Sahne Dock ile tam hizalı değil (küçük Dock kullanıyorum):** 🎄 menüsünden **Sahne genişliği** ayarını değiştirin.
-- **Dock'um yanda ya da otomatik gizleniyor:** Bu durumda sahne ekranın en altına yerleşir; bu beklenen davranıştır.
-- **macOS "uygulama hasarlı" diyor:** İndirilen dosyaya konan karantina etiketi yüzündendir. Şunu çalıştırın:
-  `xattr -dr com.apple.quarantine ~/Applications/YilbasiAgaci.app` (ya da uygulamanın bulunduğu yol).
-- **Windows "kişisel bilgisayarınızı korudu" diyor:** **Ek bilgi → Yine de çalıştır**.
+| Sorun | Çözüm |
+|---|---|
+| Sahne Dock'un uçlarıyla hizalı değil | 🎄 menüsü → **Sahne genişliği** |
+| Sahne görünmüyor | Tam ekran uygulamalarda gizlenir; masaüstüne dönün. Dock yandaysa ya da gizleniyorsa sahne ekranın altına yerleşir. |
+| macOS "uygulama hasarlı" diyor | `xattr -dr com.apple.quarantine ~/Applications/YilbasiAgaci.app` |
+| Windows SmartScreen uyarısı | **Ek bilgi → Yine de çalıştır** |
 
 ---
 
 ## 👩‍💻 Geliştiriciler için
 
-[Node.js](https://nodejs.org) (LTS) kurulu olmalı.
+[Node.js](https://nodejs.org) LTS gerekir.
 
 ```bash
-npm install        # bağımlılıkları kur
-npm start          # uygulamayı geliştirme modunda çalıştır
-npm test           # Playwright testleri
-npm run dist:mac   # macOS paketleri (zip, arm64 + x64)
+npm install        # bağımlılıklar
+npm start          # kaynak koddan hemen çalıştır
+npm test           # uçtan uca testler (Playwright + gerçek Electron penceresi)
+npm run dist:mac   # macOS paketleri (arm64 + x64 zip)
 npm run dist:win   # Windows paketleri (Setup + Portable)
 ```
 
-Testler GitHub Actions'ta hem Windows'ta hem macOS'ta çalışır: [Actions sayfası](https://github.com/sametyesilot/yilbasidesktop/actions).
+- Testler her push'ta [GitHub Actions](https://github.com/sametyesilot/yilbasidesktop/actions)'ta **Windows ve macOS**'ta çalışır ve ekran görüntüleri kaydeder.
+- **Yeni sürüm:** `package.json`'daki sürümü artırıp etiket gönderin (`git tag v1.0.1 && git push origin v1.0.1`).
+  Actions paketleri derler, [Releases](https://github.com/sametyesilot/yilbasidesktop/releases)'e ekler ve tek satır kurulumu gerçek Windows ve macOS makinelerinde dener.
+- Mesajları ve dilekleri değiştirmek için: [`src/messages.js`](src/messages.js)
 
-**Yeni sürüm çıkarmak:** `package.json` içindeki sürümü güncelleyin, ardından bir etiket gönderin:
-
-```bash
-git tag v1.0.1
-git push origin v1.0.1
-```
-
-GitHub Actions dosyaları derler ve [Releases](https://github.com/sametyesilot/yilbasidesktop/releases) sayfasındaki sürüme ekler.
-Hızlı kurulum betikleri her zaman en son sürümü indirir.
-
----
-
-## 🍎 macOS'a özel yerel sürüm
-
-`macos-native/` klasöründe yalnızca macOS'ta çalışan yerel (Swift/AppKit) bir sürüm de var. Xcode komut satırı araçları yeterli:
-
-```bash
-cd macos-native && ./derle.sh
-```
-
-Derlenen `Yılbaşı Ağacı.app` masaüstüne kopyalanır.
+**Proje yapısı:** `src/main.js` (pencere, Dock/görev çubuğu konumu, menü) · `src/scene.js` (çizim ve etkileşim) ·
+`tests/` (testler) · `scripts/` (kurulum betikleri) · `macos-native/` (yalnızca macOS için Swift sürümü: `cd macos-native && ./derle.sh`)
 
 ---
 
